@@ -1,26 +1,29 @@
 import express, { json } from 'express'
 
-import { moviesRouter } from './routes/movies.routes.js'
+import { createMovieRouter } from './routes/movies.routes.js'
 import { middlewareCors } from './middleware/cors.js'
-const app = express()
-app.disable('x-powered-by')
 
-const port = process.env.PORT ?? 1234
+export const createApp = ({ movieModel }) => {
+  const app = express()
+  app.disable('x-powered-by')
 
-app.use(json())
-app.use(middlewareCors())
+  const port = process.env.PORT ?? 1234
 
-app.get('/', (req, res) => {
-  res.json({ message: 'baxx' })
-})
+  app.use(json())
+  app.use(middlewareCors())
 
-/* Recuperar todas las peliculas, todos los recursos MOVIES se identifican con /movies */
-app.use('/movies', moviesRouter)
+  app.get('/', (req, res) => {
+    res.json({ message: 'baxx' })
+  })
 
-app.use((req, res) => {
-  res.status(404).send('<h1>404 not found</h1> ')
-})
+  /* Recuperar todas las peliculas, todos los recursos MOVIES se identifican con /movies */
+  app.use('/movies', createMovieRouter({ movieModel }))
 
-app.listen(port, () => {
-  console.log(`Server listening on port: http://localhost:${port}`)
-})
+  app.use((req, res) => {
+    res.status(404).send('<h1>404 not found</h1> ')
+  })
+
+  app.listen(port, () => {
+    console.log(`Server listening on port: http://localhost:${port}`)
+  })
+}
