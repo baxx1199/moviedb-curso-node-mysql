@@ -1,23 +1,25 @@
-import mysql from 'mysql2/promise'
-
-const DEFAULT_CONFIG = {
+import { getConnection } from '../../utils/db.js'
+/* const DEFAULT_CONFIG = {
   host: 'localhost',
   user: 'root',
   password: '',
   port: 3306,
   database: 'moviesdb'
 }
+ */
+// const connectionstring = process.env.DB_DATABASE ?? DEFAULT_CONFIG
+// const connection = await mysql.createConnection(connectionstring)
 
-const connectionstring = process.env.DATABASE_URL ?? DEFAULT_CONFIG
-const connetion = await mysql.createConnection(connectionstring)
+// const connection = await getConnection()
 
 export class MovieModel {
   static async getAll ({ genre }) {
+    const connection = await getConnection()
     if (genre) {
     // code
       const lowerGenre = genre.toLowerCase()
 
-      const [genres] = await connetion.query('SELECT id, name FROM genre WHERE LOWER(name) = ?;', [lowerGenre])
+      const [genres] = await connection.query('SELECT id, name FROM genre WHERE LOWER(name) = ?;', [lowerGenre])
 
       if (genres.length === 0) return []
 
@@ -25,7 +27,7 @@ export class MovieModel {
 
       if (!id) return []
 
-      const [movies] = await connetion.query(`
+      const [movies] = await connection.query(`
         SELECT 
         m.title, 
         m.year, 
@@ -44,7 +46,7 @@ export class MovieModel {
       return movies
     }
 
-    const [movies] = await connetion.query(
+    const [movies] = await connection.query(
       'SELECT title, year, duration, poster, rate, BIN_TO_UUID(id) id FROM movie;'
     )
     console.log(movies)
@@ -52,8 +54,8 @@ export class MovieModel {
   }
 
   static async getID ({ id }) {
-    console.log(id)
-    const [movie] = await connetion.query(`
+    const connection = await getConnection()
+    const [movie] = await connection.query(`
         SELECT 
         title, 
         year, 
@@ -68,6 +70,7 @@ export class MovieModel {
   }
 
   static async create ({ input }) {
+    const connection = await getConnection()
     const {
       genre: genreInput,
       title,
@@ -78,31 +81,31 @@ export class MovieModel {
       poster
     } = input
     // Crea una uuid unico
-    const [uuidResult] = await connetion.query('SELECT UUID() uuid;')
+    const [uuidResult] = await connection.query('SELECT UUID() uuid;')
     // Extrae solo el id unico
     const [{ uuid }] = uuidResult
 
     try {
       // Crea la pelicula
-      await connetion.query(`
+      await connection.query(`
         INSERT INTO movie (id, title, year, director, duration, poster, rate)
         VALUES (UUID_TO_BIN("${uuid}"), ?,?,?,?,?,?);
         `, [title, year, director, duration, poster, rate])
 
       // Crea los generos que no existan, si ya existen los ignora
-      await connetion.query(`
+      await connection.query(`
         INSERT IGNORE INTO genre (name)
         VALUES ?;
         `, [genreInput.map(g => [g.toLowerCase()])])
 
       // Recupera los id de los genros
-      const [genreRows] = await connetion.query(`
+      const [genreRows] = await connection.query(`
         SELECT id FROM genre WHERE name IN (?);
         `, [genreInput.map(g => g.toLowerCase())])
 
       // Agrega las conecciones de los generos con las peliculas
       for (const g of genreRows) {
-        await connetion.query(`
+        await connection.query(`
         INSERT IGNORE INTO movie_genres (movie_id, genre_id)
         VALUES (UUID_TO_BIN(?), ?)
       `, [uuid, g.id])
@@ -112,7 +115,7 @@ export class MovieModel {
     }
 
     // Devuelve la pelicula creada
-    const [movie] = await connetion.query(`
+    const [movie] = await connection.query(`
         SELECT 
         title, 
         year, 
@@ -125,11 +128,12 @@ export class MovieModel {
   }
 
   static async delete ({ id }) {
+    const connection = await getConnection()
     try {
-      await connetion.query(`
+      await connection.query(`
          DELETE FROM movie_genres WHERE movie_id = UUID_TO_BIN(?);
         `, [id])
-      const [result] = await connetion.query(`
+      const [result] = await connection.query(`
         DELETE FROM movie WHERE id = UUID_TO_BIN(?);
         `, [id])
       return result.affectedRows > 0
@@ -140,6 +144,7 @@ export class MovieModel {
   }
 
   static async update ({ id, input }) {
+    const connection = await getConnection()
     const fields = []
     const values = []
 
@@ -151,7 +156,7 @@ export class MovieModel {
 
     if (fields.length === 0) return false
     try {
-      const [result] = await connetion.query(`
+      const [result] = await connection.query(`
       UPDATE movie SET ${fields.join(', ')}
       WHERE id = UUID_TO_BIN(?)
       `, values)
