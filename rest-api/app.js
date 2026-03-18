@@ -3,6 +3,8 @@ import express, { json } from 'express'
 import { createMovieRouter } from './routes/movies.routes.js'
 import { middlewareCors } from './middleware/cors.js'
 
+import 'dotenv/config'
+
 export const createApp = ({ movieModel }) => {
   const app = express()
   app.disable('x-powered-by')

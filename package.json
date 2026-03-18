@@ -4,7 +4,7 @@
   "description": "",
   "main": "app.js",
   "scripts": {
-    "start": "node ./rest-api/app.js",
+    "start": "node ./rest-api/server-with-mysql.js",
     "start:mysql": "node --watch ./rest-api/server-with-mysql.js",
     "start:local": "node --watch ./rest-api/server-with-local.js",
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
     "express": "5.2.1",
     "mysql2": "^3.19.1",
     "zod": "4.3.6"

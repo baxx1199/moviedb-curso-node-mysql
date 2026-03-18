@@ -1,6 +1,6 @@
 import mysql from 'mysql2/promise'
 
-const config = {
+const DEFAULT_CONFIG = {
   host: 'localhost',
   user: 'root',
   password: '',
@@ -8,7 +8,8 @@ const config = {
   database: 'moviesdb'
 }
 
-const connetion = await mysql.createConnection(config)
+const connectionstring = process.env.DATABASE_URL ?? DEFAULT_CONFIG
+const connetion = await mysql.createConnection(connectionstring)
 
 export class MovieModel {
   static async getAll ({ genre }) {
